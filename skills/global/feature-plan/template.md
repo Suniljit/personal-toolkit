@@ -120,7 +120,3 @@ Only list edge cases that aren't obvious or need special handling.
 
 ## Out of Scope
 - ...
-
-## Docs to Update
-- ...
-- `INDEX.md` — only if this feature adds, removes, or repurposes a top-level folder or file

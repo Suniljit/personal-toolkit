@@ -15,19 +15,9 @@ The feature context comes from a completed `grill-with-docs` or `grill-me` sessi
 
 ---
 
-## Step 1 — Check INDEX.md
+## Step 1 — Generate the plan
 
-Look for an `INDEX.md` at the project root. If it exists:
-1. Read it
-2. Identify which docs are affected by this feature
-
-If no `INDEX.md` exists, note it and skip — the plan's **Docs to Update** section will be empty.
-
----
-
-## Step 2 — Generate the plan
-
-Synthesize the grilling session discussion, plus the affected docs from Step 1, into every section of [template.md](template.md), in order.
+Synthesize the grilling session discussion into every section of [template.md](template.md), in order.
 
 **Brevity principle:** Every section should be as short as possible while still being useful. Prefer bullet points over prose. Cut words that don't add meaning. Extra detail is only warranted when it genuinely helps a reader understand something non-obvious — not just to be thorough.
 
@@ -35,7 +25,7 @@ Synthesize the grilling session discussion, plus the affected docs from Step 1, 
 
 ---
 
-## Step 3 — Save the file
+## Step 2 — Save the file
 
 Derive a git slug from the feature title:
 - lowercase, hyphen-separated, max ~50 chars
