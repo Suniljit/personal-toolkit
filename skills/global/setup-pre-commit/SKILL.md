@@ -1,6 +1,6 @@
 ---
 name: setup-pre-commit
-description: Set up git hooks with the pre-commit framework — commit-time linting and push-time type checking/tests.
+description: Set up git hooks with the pre-commit framework — commit-time linting and secret scanning, push-time type checking/tests.
 disable-model-invocation: true
 metadata:
   opencode/autoinvoke: "false"
@@ -37,6 +37,15 @@ If one already exists, extend it rather than overwriting. Set:
 default_install_hook_types: [pre-commit, pre-push]
 ```
 
+Add a gitleaks hook first, for secret scanning — unlike the lint hooks below, it covers the whole repo (no `files:` scoping), since secrets aren't language-specific:
+
+```yaml
+- repo: https://github.com/gitleaks/gitleaks
+  rev: v8.21.2
+  hooks:
+    - id: gitleaks
+```
+
 For each language found in step 1, add its lint hook (`pre-commit` stage, the default) scoped to its directory with `files:`. Read [`reference/languages.md`](reference/languages.md) for the hook `repo`/`id` per language — don't guess hook repos or IDs from memory. Pin `rev` to any tag for now; run `pre-commit autoupdate` after step 4 to bump every `rev` to its real latest release instead of hand-picking versions.
 
 ### 4. Add pre-push hooks for typecheck and test
@@ -55,11 +64,11 @@ pre-commit install --hook-type pre-push
 
 ### 6. Verify
 
-- `pre-commit run --all-files` succeeds (pre-commit stage: lint hooks)
+- `pre-commit run --all-files` succeeds (pre-commit stage: lint + gitleaks hooks)
 - `pre-commit run --hook-stage pre-push --all-files` succeeds (pre-push stage: typecheck + test hooks)
 
 Fix any hook that fails before proceeding — a red verify step means the config is wrong, not that the check should be skipped.
 
 ### 7. Commit
 
-Stage `.pre-commit-config.yaml` and any created language configs (e.g. a default `pyproject.toml` `[tool.ruff]` section if one didn't exist). Commit with message: `Add pre-commit hooks (lint on commit, typecheck+test on push)`.
+Stage `.pre-commit-config.yaml` and any created language configs (e.g. a default `pyproject.toml` `[tool.ruff]` section if one didn't exist). Commit with message: `Add pre-commit hooks (lint+secret scan on commit, typecheck+test on push)`.
