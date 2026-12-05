@@ -9,10 +9,10 @@ argument-hint: "Specify a spec to implement and a base branch to perform code re
 
 Implement the work described by the user in the spec.
 
-Run typechecking and single test files regularly.
+Call the Skill tool with "tdd" where possible, at pre-agreed seams.
+
+Run typechecking regularly, single test files regularly, and the full test suite once at the end.
 
 If the spec is organized into phases, checkpoint each one: implement it, then typecheck and run any tests that already exist for it (a phase with no tests yet just needs a clean typecheck) → verify: both pass, then commit → verify: `git status` clean before starting the next phase.
 
-Once all phases are done (or immediately, if the spec has no phases), run the full test suite and linter once.
-
-Once done, invoke /code-review with the fixed point set to the merge-base between the current branch and the repo's default branch, and the spec source set to whatever spec/ticket this implementation was based on.
+Then call the Skill tool with "code-review" to review the work. Commit any fixes on top.

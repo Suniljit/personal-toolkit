@@ -78,10 +78,6 @@ Phases small enough to be a single commit. Each phase lists the files it touches
 Checkable, observable statements that define "done" for the whole feature — what a reviewer (human or agent) verifies against, independent of the phase checklists above.
 - ...
 
-## Testing
-What to test and why it matters — favor asserting on output over implementation calls (see `guidelines/testing.md`). Skip anything that just proves the language works.
-- ...
-
 ## Logging
 What to capture and why — skip anything that doesn't help with observability, debugging, or auditing.
 
