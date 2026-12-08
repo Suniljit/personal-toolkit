@@ -28,10 +28,34 @@ If the target branch has no matching pipeline or report — the scanner was just
 
 ## Filing an accepted-risk issue
 
-Write the issue body to a file first (the vulnerability's own fields, then the Accepted-risk write-up) rather than passing long markdown inline, so formatting survives the shell:
+A finding persists across pipelines as one `Vulnerability` object, matched by fingerprint regardless of which MR surfaces it. Its own "Create issue" button links an issue to *that object*, so the link reappears automatically whenever the same vulnerability turns up in a later MR. `glab issue create` alone makes a freestanding issue with no such link — use it only as the fallback in step 3.
 
-```bash
-glab issue create --title "Accepted risk: <component or location> (<CVE | rule id>)" --description "$(cat <file>)"
-```
+Write the issue body to a file first (the vulnerability's own fields, then the Accepted-risk write-up) rather than passing long markdown inline, so formatting survives the shell.
+
+1. **Find the persisted vulnerability.** Match by identifiers (CVE/rule id) and location against the project's vulnerability report:
+   ```bash
+   glab api graphql -f query='
+   query { project(fullPath: "<owner/repo>") {
+     vulnerabilities(reportType: [SAST, DEPENDENCY_SCANNING, SECRET_DETECTION, CONTAINER_SCANNING]) {
+       nodes { id state identifiers { externalId } issueLinks { nodes { issue { iid webUrl } } } }
+     }
+   }}'
+   ```
+   Field names here drift between GitLab versions; introspect (`glab api graphql -f query='{ __schema { types { name } } }'`) if the query above errors.
+
+2. **Reuse an existing link.** If the matched vulnerability already has an `issueLinks` entry, report that issue's URL — it is already tracking this vulnerability, no new issue needed.
+
+3. **Otherwise, create and link.** With a matched vulnerability and no existing link:
+   ```bash
+   glab api graphql -f query='
+   mutation { vulnerabilityCreateIssue(input: {id: "<vulnerability id from step 1>"}) {
+     issue { iid webUrl }
+     errors
+   }}'
+   glab issue update <iid> --title "Accepted risk: <component or location> (<CVE | rule id>)" --description "$(cat <file>)"
+   ```
+   The mutation creates the issue and links it in one step; the update fills in title and body, since the mutation takes neither.
+
+   If no matching vulnerability exists at all (vulnerability tracking is off for this project, or the scanner result was never ingested), fall back to a freestanding issue: `glab issue create --title "Accepted risk: <component or location> (<CVE | rule id>)" --description "$(cat <file>)"`.
 
 Before tagging it, check whether the repo already labels this kind of issue: `glab issue list --label security` (or browse recent issue labels). Match an existing convention; otherwise leave labels off rather than inventing one.

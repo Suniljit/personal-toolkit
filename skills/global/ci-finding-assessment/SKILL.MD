@@ -88,7 +88,7 @@ Do the matching step below for each finding the user decided on: **fix** runs Fi
 
 ### Accept
 
-Build the accepted-risk write-up (below), then file it as a GitLab issue — command details in [`GITLAB.md`](GITLAB.md). The issue description is the finding's own fields the way GitLab's own "create issue" button on a vulnerability would populate them (scanner, severity, identifiers, location, solution), followed directly by the write-up. Report the issue URL `glab` returns.
+Build the accepted-risk write-up (below), then link it to the finding's persisted vulnerability rather than filing a freestanding issue — command details in [`GITLAB.md`](GITLAB.md). That link is what makes the issue reappear automatically if the same vulnerability shows up in a later MR, so check for an existing link first and reuse it instead of creating a duplicate. The issue description is the finding's own fields the way GitLab's own "create issue" button on a vulnerability would populate them (scanner, severity, identifiers, location, solution), followed directly by the write-up. Report the issue URL.
 
 ## Accepted-risk write-up
 
