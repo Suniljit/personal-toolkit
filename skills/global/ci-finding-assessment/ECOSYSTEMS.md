@@ -1,6 +1,6 @@
 # Ecosystem mechanics
 
-Per-ecosystem commands for the `ci-vulnerability-assessment` steps. Read the section matching the component's ecosystem; a repo can span several (a Python service with a Node frontend, plus the container image).
+Per-ecosystem commands for the `ci-finding-assessment` skill's Package Assess steps. Read the section matching the component's ecosystem; a repo can span several (a Python service with a Node frontend, plus the container image).
 
 Each section answers the same four questions:
 
