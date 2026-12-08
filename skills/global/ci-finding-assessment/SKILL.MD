@@ -1,25 +1,31 @@
 ---
 name: ci-finding-assessment
-description: "Assess a package vulnerability, exposed secret, or code weakness flagged by CI in plain language and recommend fix or accept; fixes only after you decide."
+description: "Pull a GitLab merge request's CI-scanner findings, assess each in plain language, recommend fix or accept, then fix what's chosen to fix and file a GitLab issue for what's accepted."
 disable-model-invocation: true
 ---
 
-The user gave you a finding from a CI scan: a CVE id, a secret-detection hit, a code-weakness finding, a scanner job link, or a pasted report. Write for a developer who is not a security specialist, someone who could repeat your explanation to a teammate.
+Give this skill a merge request number. It pulls that MR's scanner findings from GitLab itself, through the `glab` CLI — never paste a report in. Write for a developer who is not a security specialist, someone who could repeat your explanation to a teammate.
 
-This skill has two phases. **Assess** is read-only: edit no files, rotate no credentials, leave lockfiles as they are. **Fix** starts only after the user chooses it.
+This skill has three phases. **Collect** and **Assess** are read-only: edit no files, rotate no credentials, create no issues. **Decide** is the user's call, made once per MR across every finding. **Act** — fixing a finding or filing an issue for it — starts only after that.
 
-0. **Classify the finding**, then jump to its Assess section below:
-   - **Package** — a CVE tied to a dependency (Trivy, Snyk, Dependabot, Grype, npm audit, govulncheck).
-   - **Secret** — a credential, key, or token found committed to the repo (Gitleaks, TruffleHog, GitGuardian, detect-secrets).
-   - **Code** — an insecure pattern in our own source (Semgrep, CodeQL, Bandit, ESLint security rules, Trivy misconfig).
+## Collect
 
-   The Report format, Fix phase, and Accepted-risk write-up at the end apply to all three.
+0. **Get the MR.** If the user did not give a merge request number, ask for it. Resolve the repo from the current directory's git remote unless the user names another.
+
+1. **Pull the findings.** Fetch the MR pipeline's scanner-report artifacts and narrow them to findings this MR introduces, not pre-existing ones already on the target branch — commands and the report shape are in [`GITLAB.md`](GITLAB.md). Done when you have, per finding: its id, scanner category, name/rule, severity, and location, plus for a dependency finding the CVE and affected component@version.
+
+2. **Classify each finding** by its scanner category, then jump to its Assess section below:
+   - **Package** — dependency, container, or license scanning.
+   - **Secret** — secret detection.
+   - **Code** — SAST.
+
+   The Report format, Decide phase, Act phase, and Accepted-risk write-up at the end apply to all three. Assess every finding pulled in step 1 before moving to Decide — the user chooses fix or accept once, across the whole batch.
 
 ## Assess — Package
 
 Commands, config keys, and lockfile names differ per language. [`ECOSYSTEMS.md`](ECOSYSTEMS.md) holds them: at steps 2 and 4, read the section for the component's ecosystem (Python, JavaScript, Go, Rust, JVM, OS package).
 
-1. **Pin the finding.** Establish the CVE, the vulnerable component and version, the fixed version, and which scanner raised it (the scanner jobs are the templates included at the top of `.gitlab-ci.yml`). Read the advisory itself (GitHub Advisory, OSV, NVD, the vendor); CVE details from memory are unreliable. Done when every one of the four is sourced from the report or advisory, or marked unknown.
+1. **Pin the fix target.** Collect already gave you the CVE, component, and version. Read the advisory itself (GitHub Advisory, OSV, NVD, the vendor) for the fixed version; CVE details from memory are unreliable. Done when the fixed version is sourced from the advisory, or marked unknown.
 
 2. **Trace the component.** Name the ecosystem (from the lockfile or the advisory), then find how the component reaches us: direct or transitive, and runtime or dev-only. A dev-only package ships only if the Dockerfile installs dev dependencies. Done when you can name the parent chain and whether it ships, from tool output or the lockfile; if the tool is missing, say the trace came from the lockfile.
 
@@ -35,7 +41,7 @@ Commands, config keys, and lockfile names differ per language. [`ECOSYSTEMS.md`]
 
 ## Assess — Secret
 
-1. **Pin the finding.** The secret's type (API key, password, token, private key), the file and line, the commit that introduced it, and which scanner raised it. Done when every one is sourced from the report, or marked unknown.
+1. **Pin the finding.** Collect already gave you the secret's type, file, and line. Find the commit that introduced it (`git log -p -- <file>`). Done when the introducing commit is identified, or marked unknown.
 
 2. **Trace exposure.** How long has it been in git history (`git log -p -- <file>`, `git blame`), and is the repo's history visible beyond the current branch (pushed, mirrored, a public repo, a fork)? Treat the secret as live and compromised unless the provider confirms it was already revoked — never test it against the live service to check.
 
@@ -47,7 +53,7 @@ Commands, config keys, and lockfile names differ per language. [`ECOSYSTEMS.md`]
 
 ## Assess — Code
 
-1. **Pin the finding.** The rule id or CWE category, the file and line, and which scanner raised it. Read the rule's own description; a terse scanner message is often incomplete on its own.
+1. **Pin the finding.** Collect already gave you the rule id or CWE category, the file, and the line. Read the rule's own description; a terse scanner message is often incomplete on its own.
 
 2. **Trace reachability.** Read the flagged code and its callers: can untrusted input (a request, a file upload, a query param) reach the vulnerable line, or is it fed only trusted, internal values? Done when you can say "reachable by X" or "not reachable because Y", backed by code you read.
 
@@ -59,24 +65,34 @@ Commands, config keys, and lockfile names differ per language. [`ECOSYSTEMS.md`]
 
 ## Report format
 
+Number each finding (1, 2, 3...), matching the order pulled in Collect, then for each:
+
 - **What is wrong:** one or two sentences in everyday words. Define any unavoidable term inline.
 - **Does it affect us:** a verdict (yes, no, not reachable) and the one-line reason from the Assess section's exposure step.
 - **Fix, if we take it:** the exact change and its size from the Assess section's fix step.
 - **Recommendation:** fix or accept, and why.
 
-Then wait for the user's decision. When recommending accept, show the full assessment first, then the accepted-risk write-up directly beneath it, so the user can read the reasoning and judge the recommendation. When recommending fix, stop after the assessment — do not start the fix unprompted.
+## Decide
 
-## Fix
+Once every finding pulled in Collect has a numbered report above it, stop and wait — fix or file nothing yet. The user replies with a decision per number, e.g. "fix 1, accept 2". Match the reply back to the numbered findings before acting in Act below; ask if any number is ambiguous.
 
-Runs only when the user picks it.
+## Act
+
+Do the matching step below for each finding the user decided on: **fix** runs Fix, **accept** runs Accept.
+
+### Fix
 
 - **Package:** add a version floor through the ecosystem's constraint mechanism (see `ECOSYSTEMS.md`), with a comment in the existing style where the file takes comments (`# <parent> dep. <what it fixes> (CVE-...)`), regenerate the lockfile, then run `make verify`. Done when the lockfile resolves to the fixed version and `make verify` is green. The scanner confirms on the next pipeline; say that confirmation is pending. For an OS package or tool binary, there is nothing to edit; tell the user a rebuild is the fix.
 - **Secret:** confirm with the user that the credential has been rotated at the provider and the old value revoked before touching code. Then remove the exposed value from the current file, replacing it with a read from an env var or the project's secrets manager. Leave history scrubbing to the user's explicit go-ahead; it is a separate, destructive step.
 - **Code:** apply the secure pattern from step 4, matching existing style. Run the test suite and, if available, the same scanner locally to confirm the finding clears.
 
+### Accept
+
+Build the accepted-risk write-up (below), then file it as a GitLab issue — command details in [`GITLAB.md`](GITLAB.md). The issue description is the finding's own fields the way GitLab's own "create issue" button on a vulnerability would populate them (scanner, severity, identifiers, location, solution), followed directly by the write-up. Report the issue URL `glab` returns.
+
 ## Accepted-risk write-up
 
-Concise, in this shape, for the user to copy and paste. Produce it when recommending accept, or when the user chooses accept after a fix recommendation.
+Concise, in this shape; it becomes the back half of the GitLab issue's description (see Accept above). Produce it for every finding the user decided to accept.
 
 ```markdown
 ## Accepted risk: <component or location> (<CVE | rule id | finding id>)
