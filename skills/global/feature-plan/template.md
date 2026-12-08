@@ -25,16 +25,6 @@ ASCII diagram — what changes, what it touches, how data flows.
                           [Side Effect]
 ```
 
-```
-┌──────────────┐     ┌──────────────┐
-│  Old Module  │────►│  New Module  │
-└──────────────┘     └──────┬───────┘
-                            ▼
-                     ┌──────────────┐
-                     │   Storage    │
-                     └──────────────┘
-```
-
 ## Code Shape
 _Optional — include only when interface design is non-obvious or worth locking in early._
 
@@ -58,54 +48,40 @@ _Optional — include only when there are non-trivial input constraints._
 - Normalize: trim, uppercase, deduplicate before processing
 - Reject: what invalid input looks like and the expected error response
 
+## Seams
+Public boundaries this plan tests at, confirmed before any test is written. Each seam gets a one-line note on what it catches and what it misses.
+
+| Seam | Catches | Misses |
+|---|---|---|
+| `ServiceName.method()` | ... | ... |
+
 ## Implementation Plan
-Phases small enough to be a single commit. Each phase lists the files it touches, then its tasks — keeps commit grouping unambiguous later, without needing to re-read diffs.
+Vertical slices, one seam per phase, small enough to be a single commit: red → green for one seam, then the next. Each phase lists the files it touches, then its tasks as test → implement pairs, in order — not a file-by-file breakdown.
 
-### Phase 1: [Name]
-| File | What changes |
-|---|---|
-| `path/to/file.ts` | Add new handler |
+### Phase 1: [Seam name]
+Files touched: `path/to/file.ts`
 
-- [ ] Task
+- [ ] Test: [behavior, from the Seams table]
+- [ ] Implement: minimal code to pass it
 
-### Phase 2: [Name]
-| File | What changes |
-|---|---|
+### Phase 2: [Seam name]
+Files touched: `path/to/other.ts`
 
-- [ ] Task
+- [ ] Test: [behavior]
+- [ ] Implement: minimal code to pass it
 
 ## Acceptance Criteria
-Checkable, observable statements that define "done" for the whole feature — what a reviewer (human or agent) verifies against, independent of the phase checklists above.
+Checkable, observable statements that define "done" for the whole feature — what a reviewer (human or agent) verifies against, independent of the phase checklists above. Broader than the Seams table: covers end-to-end and non-functional checks too, not just what's tested at a seam. Don't just restate the Seams rows.
 - ...
 
 ## Logging
-What to capture and why — skip anything that doesn't help with observability, debugging, or auditing.
+_Optional — include only when the feature has observable runtime behavior worth tracing (API calls, external services, state transitions, retries). Omit for pure UI/style/config changes._
+
+What to capture and why — skip anything that doesn't help with observability, debugging, or auditing. See `SKILL.md` for the logging guidelines (structured fields, anti-patterns, PII rules) this table must follow.
 
 | Event | Level | Fields | Example |
 |---|---|---|---|
 | Feature started | `info` | `userId`, `featureId`, `timestamp` | `{userId: "u123", featureId: "feat-export", timestamp: "2026-08-30T14:32Z"}` |
-| Validation failed | `warn` | `field`, `reason`, `input` | `{field: "email", reason: "invalid format", input: "user@"}` |
-| External call failed | `error` | `service`, `statusCode`, `duration`, `error` | `{service: "payment-api", statusCode: 502, duration: 5000, error: "timeout"}` |
-| Function entry | `debug` | `functionName`, `args` | `{functionName: "processOrder", args: {orderId: "ord-456", qty: 3}}` |
-| Function exit | `debug` | `functionName`, `returnValue`, `duration` | `{functionName: "processOrder", returnValue: {status: "approved"}, duration: 45}` |
-| LLM call request | `debug` | `model`, `prompt`, `tokens` | `{model: "gpt-4", tokens: 512, prompt: "summarize the following..."}` |
-| LLM call response | `debug` | `model`, `completion`, `tokens` | `{model: "gpt-4", tokens: 245, completion: "The summary is..."}` |
-| DB query | `debug` | `query`, `params`, `duration` | `{query: "SELECT * FROM orders WHERE user_id = ?", params: ["u123"], duration: 12}` |
-| DB result | `debug` | `query`, `rowCount`, `sample` | `{query: "SELECT * FROM orders...", rowCount: 5, sample: {orderId: "ord-1", total: 99.99}}` |
-
-**Anti-patterns to avoid:**
-- ❌ Logging a count: `{processed: 42}` — useless for debugging
-- ❌ Logging presence only: `{validated: true}` — doesn't help trace the data
-- ❌ Logging without values: `{result: "success"}` — what was the actual result?
-- ❌ Logging redacted data: `{email: "***"}` — defeats the purpose of logs
-
-**Notes:**
-- Prefer structured logs (JSON) over interpolated strings — makes grepping and filtering easier
-- Include a `correlationId` / `traceId` on every log line where possible to link related logs
-- Never log PII, secrets, or raw request bodies unless explicitly scrubbed and approved for the environment
-- DEBUG-level input/output logs (function args/returns, LLM calls, DB queries) must also be scrubbed of PII/secrets
-- DEBUG logs can be disabled or sampled in production if volume/cost is a concern — but in development/staging, they must be fully verbose
-- Flag any log lines that should feed an alert or dashboard metric (e.g., "External call failed" → alert oncall)
 
 ## Edge Cases
 Only list edge cases that aren't obvious or need special handling.

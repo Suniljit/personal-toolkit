@@ -46,11 +46,18 @@ Confirm:
 - **Brief.** Short plans get read; long plans get skimmed. Cut mercilessly.
 - **Problem before Solution.** State what's broken or missing before what fixes it — lets a human reviewer sanity-check the diagnosis before reading the plan.
 - **Architecture diagram is mandatory.** ASCII, focused on this feature.
-- **Phases = commits.** Don't invent sub-tasks if only high-level phases were discussed.
+- **Seams are mandatory and pre-agreed.** Name every public boundary under test before Implementation Plan is written — this is TDD's seam-agreement step, resolved at plan time instead of during `implement`.
+- **Phases = seams = commits.** One seam per phase, in vertical slices: tasks are test → implement pairs, in order, never a file-by-file or layer-by-layer breakdown. Don't invent sub-tasks if only high-level phases were discussed.
 - **Acceptance Criteria is mandatory and checkable.** It's the target state a reviewer or fresh agent verifies against — distinct from the per-phase task checklists, which are steps, not outcomes.
 - **Out of Scope ≠ Future Work.** It just means "not here."
 - **No placeholders.** Every section has real content or is explicitly noted as N/A.
 - **Code Shape and Validation Rules are optional.** Include them when they add real clarity; omit them for simple CRUD or UI-only changes.
-- **Logging is always included.** Every event table must have concrete examples of what to log — actual values, not counts. Entry/exit logs must capture inputs and outputs. DEBUG-level logs must show function args, return values, LLM prompts/completions, DB query params and results — the data you'd actually grep to debug the code.
+- **Logging is optional, like Code Shape and Validation Rules.** Include it when the feature has observable runtime behavior worth tracing; omit for pure UI/style/config changes. When included, every event table must have concrete examples of what to log — actual values, not counts. Entry/exit logs must capture inputs and outputs. DEBUG-level logs must show function args, return values, LLM prompts/completions, DB query params and results — the data you'd actually grep to debug the code. Follow these rules, but don't copy them into the plan:
+  - ❌ Logging a count (`{processed: 42}`), presence only (`{validated: true}`), no values (`{result: "success"}`), or redacted data (`{email: "***"}`) — none of these help debugging.
+  - Prefer structured (JSON) logs over interpolated strings.
+  - Include a `correlationId` / `traceId` on every log line where possible.
+  - Never log PII, secrets, or raw request bodies unless explicitly scrubbed and approved for the environment — this applies to DEBUG input/output logs (function args/returns, LLM calls, DB queries) too.
+  - DEBUG logs can be disabled or sampled in production if volume/cost is a concern, but must be fully verbose in development/staging.
+  - Flag any log lines that should feed an alert or dashboard metric (e.g., "External call failed" → alert oncall).
 - **Don't write code.** Output is a plan doc only.
 - **Committed.** The plan lives in `_specs/` and is checked into git alongside the code it describes.
