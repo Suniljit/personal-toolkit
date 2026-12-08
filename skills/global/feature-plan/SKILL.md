@@ -21,6 +21,8 @@ Synthesize the grilling session discussion into every section of [template.md](t
 
 **Brevity principle:** Every section should be as short as possible while still being useful. Prefer bullet points over prose. Cut words that don't add meaning. Extra detail is only warranted when it genuinely helps a reader understand something non-obvious — not just to be thorough.
 
+**Existing tests.** List the existing tests a new rule, constraint or default touches (grep the fixtures they share) and say which change, so the implementer isn't surprised by a red suite.
+
 **No guessing.** A fresh agent picks up the saved plan with no memory of the grilling session. If a detail needed to implement isn't nailed down in the conversation — a file path, a type shape, a config value — resolve it before writing the section, don't leave it implicit or write around it.
 
 ---
