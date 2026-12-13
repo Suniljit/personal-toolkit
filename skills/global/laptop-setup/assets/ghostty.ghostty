@@ -1,0 +1,5 @@
+theme = Atom One Dark
+font-family = MesloLGS Nerd Font
+font-size = 13
+# Left Option sends Alt, which fzf's Alt-C needs
+macos-option-as-alt = left

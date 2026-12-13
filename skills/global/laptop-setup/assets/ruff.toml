@@ -1,0 +1,5 @@
+# Fallback for code outside a configured project; a project's own config replaces it.
+line-length = 88
+
+[lint]
+extend-select = ["I"]

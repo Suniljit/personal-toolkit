@@ -1,0 +1,21 @@
+# Apps and font
+cask "ghostty"
+cask "visual-studio-code"
+cask "font-meslo-lg-nerd-font"
+
+# Shell
+brew "starship"
+brew "eza"
+brew "fzf"
+brew "zoxide"
+
+# Command-line tools
+brew "gh"
+brew "ripgrep"
+brew "fd"
+brew "bat"
+brew "jq"
+brew "git-delta"
+
+# Python (ruff and ty are installed with `uv tool`, see reference/python.md)
+brew "uv"

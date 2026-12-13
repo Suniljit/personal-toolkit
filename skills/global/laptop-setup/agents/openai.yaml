@@ -1,0 +1,5 @@
+interface:
+  display_name: "Laptop Setup"
+  short_description: "Set up or check a Python data science Mac"
+policy:
+  allow_implicit_invocation: false

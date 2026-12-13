@@ -1,0 +1,151 @@
+<meta charset="utf-8">
+<style>
+#sp{color:var(--text-primary,inherit);font-size:13px;padding:1rem 0}
+#sp .r{display:flex;flex-wrap:wrap;gap:12px;padding-bottom:10px}
+#sp .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 16px;padding-bottom:12px}
+#sp .g div{display:flex;align-items:center;gap:6px}#sp .g label{flex:1}
+#sp input[type=color]{width:28px;height:22px;padding:0;border:0;background:none}
+#t{border-radius:12px;padding:16px;font:13px/2.1 var(--font-mono,ui-monospace,monospace)}
+#t .s{display:inline-block;white-space:nowrap;margin-right:12px}
+#t .pill{border-radius:999px;padding:0 12px;margin-right:6px}
+#t .arrow{padding:0 10px 0 18px;margin-right:-8px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,10px 50%)}
+#copy{margin-top:12px}
+body.standalone{font-family:system-ui,-apple-system,sans-serif;max-width:720px;margin:32px auto;padding:0 20px;color-scheme:light dark}
+.standalone #sp{font-size:14px}
+.standalone select,.standalone button{font:inherit;color:inherit;background:light-dark(#fff,#2b2b2b);border:1px solid light-dark(#d5d5d0,#4a4a4a);border-radius:8px;padding:6px 12px}
+.standalone button{cursor:pointer}
+.standalone input[type=checkbox]{accent-color:#3b82f6;width:15px;height:15px}
+#out{display:none;width:100%;height:240px;margin-top:10px;font:12px ui-monospace,monospace;border-radius:8px}
+.standalone #out{display:block}
+</style>
+<div id="sp">
+<div class="r">
+  <label>Preset <select id="pre"></select></label>
+  <label>Shape <select id="s"><option>Lean</option><option>Pills</option><option>Arrows</option></select></label>
+  <label>Terminal theme <select id="th"></select></label>
+  <label>Symbol <select id="y"><option>&#x276F;</option><option>&#x279C;</option><option>&#x3BB;</option></select></label>
+  <label>Lines <select id="l"><option>Two</option><option>One</option></select></label>
+</div>
+<div class="r">Each segment: show it, its color, then its text color (text color applies to Pills and Arrows)</div>
+<div id="m" class="g"></div>
+<div id="t"></div>
+<button id="copy">Use this prompt &#x2197;</button> <span id="done" role="status"></span>
+<textarea id="out" readonly aria-label="Generated starship.toml"></textarea>
+</div>
+<script>
+const $ = i => document.getElementById(i);
+const themes = {
+  'Atom One Dark': ['#21252b', '#abb2bf'], 'Catppuccin Mocha': ['#1e1e2e', '#cdd6f4'],
+  'TokyoNight': ['#1a1b26', '#c0caf5'], 'Gruvbox Dark': ['#282828', '#ebdbb2'] };
+// key, label, starship modules, preview icon (Tabler), preview text, on by default
+const segs = [
+  ['usr', 'User@host', ['username', 'hostname'], 'user', 'sunil@mbp', false],
+  ['dir', 'Directory', ['directory'], 'folder', '~/repos/churn', true],
+  ['br', 'Git branch', ['git_branch'], 'git-branch', 'main', true],
+  ['st', 'Git status', ['git_status'], '', '!2 ?1', true],
+  ['py', 'Python + venv', ['python'], 'brand-python', '3.12 (.venv)', true],
+  ['aws', 'AWS', ['aws'], 'cloud', 'dev-profile', false],
+  ['gcp', 'Google Cloud', ['gcloud'], 'cloud', 'my-project', false],
+  ['az', 'Azure', ['azure'], 'cloud', 'my-sub', false],
+  ['du', 'Command time', ['cmd_duration'], 'hourglass', '4s', true],
+  ['tm', 'Clock', ['time'], 'clock', '14:32', false]];
+const preset = (shape, lines, theme, fills, texts) => ({ shape, lines, theme, fills, texts });
+const presets = {
+  'Custom (Atom One Dark)': preset('Lean', 'Two', 'Atom One Dark',
+    ['#e06c75','#61afef','#c678dd','#e5c07b','#98c379','#d19a66','#56b6c2','#61afef','#e5c07b','#abb2bf'], ['#21252b']),
+  'Catppuccin Powerline': preset('Arrows', 'One', 'Catppuccin Mocha',
+    ['#f38ba8','#fab387','#f9e2af','#f9e2af','#a6e3a1','#74c7ec','#74c7ec','#74c7ec','#b4befe','#b4befe'], ['#11111b']),
+  'Gruvbox Rainbow': preset('Arrows', 'Two', 'Gruvbox Dark',
+    ['#d65d0e','#d79921','#689d6a','#689d6a','#458588','#665c54','#665c54','#665c54','#3c3836','#3c3836'], ['#fbf1c7']),
+  'Tokyo Night': preset('Arrows', 'Two', 'TokyoNight',
+    ['#a3aed2','#769ff0','#394260','#394260','#212736','#212736','#212736','#212736','#1d2230','#1d2230'],
+    ['#090c0c','#e3e5e5','#769ff0','#769ff0','#769ff0','#769ff0','#769ff0','#769ff0','#a0a9cb','#a0a9cb']),
+  'Pastel Powerline': preset('Arrows', 'One', 'Atom One Dark',
+    ['#9a348e','#da627d','#fca17d','#fca17d','#86bbd8','#06969a','#06969a','#06969a','#33658a','#33658a'], ['#ffffff']),
+  'Pure': preset('Lean', 'Two', 'Atom One Dark',
+    ['#abb2bf','#61afef','#7f848e','#56b6c2','#7f848e','#d19a66','#61afef','#61afef','#e5c07b','#abb2bf'], ['#21252b']) };
+
+Object.keys(presets).forEach(n => $('pre').add(new Option(n)));
+Object.keys(themes).forEach(n => $('th').add(new Option(n)));
+segs.forEach(([k, label, , , , on]) => {
+  const d = document.createElement('div');
+  d.innerHTML = `<input type="checkbox" id="c_${k}" ${on ? 'checked' : ''}><label for="c_${k}">${label}</label>` +
+    `<input type="color" id="b_${k}" aria-label="${label} color"><input type="color" id="f_${k}" aria-label="${label} text color">`;
+  $('m').appendChild(d);
+});
+
+// The preview uses CSS shapes and Tabler icons, so it needs no Nerd Font
+const chosen = () => segs.filter(([k]) => $('c_' + k).checked);
+
+function preview() {
+  const [bg, fg] = themes[$('th').value], shape = $('s').value;
+  const prompt = chosen().map(([k, , , icon, text]) => {
+    const fill = $('b_' + k).value, ink = $('f_' + k).value;
+    const x = (icon ? `<i class="ti ti-${icon}" aria-hidden="true"></i> ` : '') + text;
+    if (shape === 'Lean') return `<span class="s" style="color:${fill}">${x}</span>`;
+    return `<span class="s ${shape === 'Pills' ? 'pill' : 'arrow'}" style="background:${fill};color:${ink}">${x}</span>`;
+  }).join('');
+  const gap = $('l').value === 'One' ? ' ' : '</div><div>';
+  const row = (cmd, color) => `<div>${prompt}${gap}<span style="color:${color};margin-left:${gap === ' ' ? 12 : 0}px">${$('y').value}</span> <span style="color:${fg}">${cmd}</span></div>`;
+  $('t').style.background = bg;
+  $('t').innerHTML = row('uv run pytest', '#98c379') + `<div style="color:${fg}">1 failed, 12 passed</div>` + row('', '#e06c75');
+}
+
+function toml() {
+  const shape = $('s').value, [bg] = themes[$('th').value], sym = $('y').value;
+  const on = chosen();
+  const names = on.flatMap(s => s[2]);
+  let out = `# ghostty-theme: ${$('th').value}\n"$schema" = 'https://starship.rs/config-schema.json'\n` +
+    `format = '${names.map(n => '$' + n).join('')}${shape === 'Arrows' ? ' ' : ''}${$('l').value === 'Two' ? '$line_break' : ''}$character'\n\n` +
+    `[character]\nsuccess_symbol = '[${sym}](bold #98c379)'\nerror_symbol = '[${sym}](bold #e06c75)'\n`;
+  for (const [k] of on) {
+    const fill = $('b_' + k).value, ink = $('f_' + k).value;
+    const style = shape === 'Lean' ? `fg:${fill}` : `fg:${ink} bg:${fill}`;
+    const open = shape === 'Lean' ? '' : shape === 'Pills' ? `[\ue0b6](fg:${fill})` : `[\ue0b0](fg:${bg} bg:${fill})`;
+    const close = shape === 'Lean' ? ' ' : shape === 'Pills' ? `[\ue0b4](fg:${fill}) ` : `[\ue0b0](fg:${fill})`;
+    const pad = shape === 'Lean' ? '' : ' ';
+    const wrap = x => `${open}[${pad}${x}${pad}](${style})${close}`;
+    const mod = (name, format, extra = '') => out += `\n[${name}]\nformat = '${format}'\n${extra}`;
+    if (k === 'usr') {
+      mod('username', `${open}[${pad}\uf007 $user](${style})`, 'show_always = true\n');
+      mod('hostname', `[@$hostname${pad}](${style})${close}`, 'ssh_only = false\n');
+    }
+    if (k === 'dir') mod('directory', wrap('\uf07b $path$read_only'), "read_only = ' \uf023'\ntruncation_length = 3\n");
+    if (k === 'br') mod('git_branch', wrap('$symbol$branch'), "symbol = '\ue0a0 '\n");
+    if (k === 'st') mod('git_status', `(${wrap('$all_status$ahead_behind')})`);
+    if (k === 'py') mod('python', wrap('$symbol$version( \\($virtualenv\\))'), "symbol = '\ue73c '\n");
+    if (k === 'aws') mod('aws', wrap('$symbol$profile'), "symbol = '\ue7ad '\n");
+    if (k === 'gcp') mod('gcloud', wrap('$symbol$project'), "symbol = '\uf0c2 '\n");
+    if (k === 'az') mod('azure', wrap('$symbol$subscription'), "symbol = '\uebd8 '\ndisabled = false\n");
+    if (k === 'du') mod('cmd_duration', wrap('\uf252 $duration'), 'min_time = 2000\n');
+    if (k === 'tm') mod('time', wrap('\uf017 $time'), "time_format = '%H:%M'\ndisabled = false\n");
+  }
+  // Pure ASCII, so glyphs survive the clipboard and the chat box
+  return out.replace(/'([^'\n]*)'/g, (_, v) => JSON.stringify(v)
+    .replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')));
+}
+
+function draw() { preview(); $('out').value = toml(); $('done').textContent = ''; }
+function load() {
+  const p = presets[$('pre').value];
+  $('s').value = p.shape; $('l').value = p.lines; $('th').value = p.theme;
+  segs.forEach(([k], i) => { $('b_' + k).value = p.fills[i]; $('f_' + k).value = p.texts[i] || p.texts[0]; });
+  draw();
+}
+$('pre').onchange = load;
+document.querySelectorAll('#s,#th,#y,#l,#m input').forEach(e => e.oninput = draw);
+const inChat = typeof sendPrompt === 'function';
+if (!inChat) {
+  document.body.classList.add('standalone');
+  $('copy').textContent = 'Copy config';
+  document.title = 'Starship prompt picker';
+  // The chat already provides the icon font
+  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">');
+}
+$('copy').onclick = async () => {
+  if (inChat) return sendPrompt('Apply this Starship config:\n\n' + $('out').value);
+  try { await navigator.clipboard.writeText($('out').value); $('done').textContent = 'Copied'; }
+  catch { $('out').select(); $('done').textContent = 'Press Cmd+C to copy'; }
+};
+load();
+</script>
