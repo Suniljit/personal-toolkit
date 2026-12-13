@@ -112,7 +112,12 @@ function toml() {
     }
     if (k === 'dir') mod('directory', wrap('\uf07b $path$read_only'), "read_only = ' \uf023'\ntruncation_length = 3\n");
     if (k === 'br') mod('git_branch', wrap('$symbol$branch'), "symbol = '\ue0a0 '\n");
-    if (k === 'st') mod('git_status', `(${wrap('$all_status$ahead_behind')})`);
+    // Starship shows bare symbols unless each state includes ${count}
+    if (k === 'st') mod('git_status', `(${wrap('$all_status$ahead_behind')})`,
+      ["conflicted = '=${count}'", "ahead = '⇡${count}'", "behind = '⇣${count}'",
+       "diverged = '⇡${ahead_count}⇣${behind_count}'", "untracked = '?${count}'",
+       "stashed = '\\$${count}'", "modified = '!${count}'", "staged = '+${count}'",
+       "renamed = '»${count}'", "deleted = '✘${count}'"].join('\n') + '\n');
     if (k === 'py') mod('python', wrap('$symbol$version( \\($virtualenv\\))'), "symbol = '\ue73c '\n");
     if (k === 'aws') mod('aws', wrap('$symbol$profile'), "symbol = '\ue7ad '\n");
     if (k === 'gcp') mod('gcloud', wrap('$symbol$project'), "symbol = '\uf0c2 '\n");
