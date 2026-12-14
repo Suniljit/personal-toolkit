@@ -1,0 +1,5 @@
+interface:
+  display_name: "Sync Matt Skills"
+  short_description: "Pull chosen changes from Matt Pocock's skills."
+policy:
+  allow_implicit_invocation: false
