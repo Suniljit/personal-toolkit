@@ -1,0 +1,5 @@
+interface:
+  display_name: "Skill Changelog"
+  short_description: "Carry personal skill edits between machines."
+policy:
+  allow_implicit_invocation: true
