@@ -1,5 +1,0 @@
-interface:
-  display_name: "Sync Shared Skills"
-  short_description: "Pull chosen changes from the shared skills repo."
-policy:
-  allow_implicit_invocation: false
