@@ -1,7 +1,7 @@
 ---
-description: Runs one axis (Standards or Spec) of the code-review skill on a cheap model. Spawned in parallel by the code-review skill; not for direct use.
+description: Runs one axis (Standards or Spec) of the code-review skill on Sonnet. Spawned in parallel by the code-review skill; not for direct use.
 mode: subagent
-model: github-copilot/gpt-5.6-luna
+model: github-copilot/claude-sonnet-5.5
 tools:
   read: true
   grep: true

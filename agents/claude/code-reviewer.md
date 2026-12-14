@@ -1,7 +1,7 @@
 ---
 name: code-reviewer
-description: Runs one axis (Standards or Spec) of the code-review skill on a cheap model. Spawned in parallel by the code-review skill; not for direct use.
-model: haiku
+description: Runs one axis (Standards or Spec) of the code-review skill on Sonnet. Spawned in parallel by the code-review skill; not for direct use.
+model: claude-sonnet-5-5
 tools: Read, Grep, Glob, Bash
 ---
 

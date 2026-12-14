@@ -1,4 +1,3 @@
-
 ---
 name: pr
 description: "Use when writing a PR body."
@@ -6,6 +5,8 @@ description: "Use when writing a PR body."
 Use this template for writing the PR body:
 
 ```markdown
+<optional, for stacked PRs: **Stack:** 2 of 4, merge after #12>
+
 ## Summary
 
 <diagram, diff-sketch, or tree>
