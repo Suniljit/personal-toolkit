@@ -1,6 +1,6 @@
 # Layer brief
 
-You are given one layer of a stack: its branch, the branch below it (the base, for layer 1), an output folder, and after an `epic-implement` run the spec and the ticket reports for this layer.
+You are given one layer of a stack: its branch, the branch below it (the base, for layer 1), an output folder, and after an `orchestrate` run the spec and the ticket reports for this layer.
 
 1. **Check the layer on its own.** `git worktree add --detach <tmp-dir> <layer>`, then install dependencies and run every check there. Remove the worktree afterwards.
 2. **If a check fails,** save its output to `<out>/<n>-failure.log`, return `failed` with that path, and stop.

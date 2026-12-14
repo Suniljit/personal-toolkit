@@ -67,9 +67,8 @@ different frontmatter and different `model` slugs — so the repo keeps one
 subdir per host (`agents/claude`, `agents/opencode`) and each host links its
 own. Codex has no subagent primitive and gets nothing. Today this is
 `code-reviewer`, spawned by the `code-review` skill so that review runs on
-Sonnet instead of the implementing model; `implementer`, which builds one
-ticket for the `epic-implement` skill; and `explore`, a read-only search
-agent the main agent can delegate to for finding relevant files.
+Sonnet instead of the implementing model, and `explore`, a read-only
+search agent the main agent can delegate to for finding relevant files.
 
 The `skills` source depends on scope: `--global` links from
 `skills/global/<name>`, `--project` links from `skills/project/<name>`. Either

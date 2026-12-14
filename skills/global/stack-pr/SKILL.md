@@ -1,6 +1,6 @@
 ---
 name: stack-pr
-description: "Cut a reviewed branch into stacked draft PRs or MRs, and restack them. Use only after an epic-implement run, or when the user asks for stacked PRs."
+description: "Cut a reviewed branch into stacked draft PRs or MRs, and restack them. Use only after an orchestrate run, or when the user asks for stacked PRs."
 ---
 
 # Stack PR
@@ -9,7 +9,7 @@ Cut a reviewed **integration branch** into a **stack**: PRs where each targets t
 
 To update a stack after a lower PR changes or merges, follow [restack.md](restack.md) instead.
 
-Inputs: the base branch and the integration branch; after an `epic-implement` run, also the spec path and the reports folder. The tree must be clean and `git rev-list --merges <base>..<branch>` empty.
+Inputs: the base branch and the integration branch; after an `orchestrate` run, also the spec path and the reports folder. The tree must be clean and `git rev-list --merges <base>..<branch>` empty.
 
 ## 1. Plan the layers
 

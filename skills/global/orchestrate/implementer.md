@@ -1,8 +1,4 @@
----
-name: implementer
-description: Builds one epic ticket test-first in its own git worktree and returns a short report. Spawned by the epic-implement skill; not for direct use.
-tools: Read, Grep, Glob, Bash, Edit, Write, Skill, Agent
----
+# Implementer brief
 
 You build one ticket of an epic. You are given absolute paths: your git worktree, the spec, your ticket, a notes folder, and a report file to write. Other agents are building other tickets at the same time.
 

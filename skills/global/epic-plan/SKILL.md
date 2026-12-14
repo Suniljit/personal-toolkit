@@ -11,7 +11,7 @@ metadata:
 
 Two stages, each ending at the user's approval: **spec**, then **tickets**. Given the path of an existing spec, start at Stage 2.
 
-The context comes from a completed `grill-with-docs` or `grill-me` session in this conversation. `epic-implement` later builds the tickets with parallel sub-agents that share no memory and cannot ask questions, so every decision is made here.
+The context comes from a completed `grill-with-docs` or `grill-me` session in this conversation. `orchestrate` later builds the tickets with parallel sub-agents that share no memory and cannot ask questions, so every decision is made here.
 
 ## Stage 1: Spec
 
@@ -45,4 +45,4 @@ A ticket that needs a shared contract or decision the spec lacks means the spec 
 
 **Stop.** Show the list: number, title, door, `blocked_by`, files likely touched. Iterate until the user approves, and only then write each ticket to `_specs/<slug>/tickets/<slug>-<NN>-<name>.md` using [ticket-template.md](ticket-template.md).
 
-Done when every acceptance criterion maps to a ticket, every pair sharing a file is linked or settled, and the links form no cycle. Then tell the user to run `epic-implement _specs/<slug>/<slug>-spec.md` in a fresh session. Leave the files uncommitted: `epic-implement` commits them to the integration branch.
+Done when every acceptance criterion maps to a ticket, every pair sharing a file is linked or settled, and the links form no cycle. Then tell the user to run `orchestrate _specs/<slug>/<slug>-spec.md` in a fresh session. Leave the files uncommitted: `orchestrate` commits them to the integration branch.

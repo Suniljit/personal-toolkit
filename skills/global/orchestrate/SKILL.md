@@ -1,5 +1,5 @@
 ---
-name: epic-implement
+name: orchestrate
 description: Build an epic-plan spec and its tickets with parallel sub-agents, then review once and open stacked PRs.
 disable-model-invocation: true
 argument-hint: "Path to the spec, and a base branch (default: the repo's default branch)."
@@ -7,7 +7,7 @@ metadata:
   opencode/autoinvoke: "false"
 ---
 
-# Epic Implement
+# Orchestrate
 
 You are the **orchestrator**: you hold the plan and delegate all hands-on work, debugging included, to sub-agents with fresh context.
 
@@ -44,7 +44,7 @@ When several tickets need the same understanding of the codebase or an external 
 
 The **frontier** is every `ready` ticket whose blockers are all `merged`. Until no ticket is `ready` or `in-progress`:
 
-1. **Launch.** For each frontier ticket, up to three implementers at once: `git worktree add <epic>/wt/<NN> -b ticket/<slug>/<NN> <integration-branch>`, set `in-progress`, and launch the `implementer` sub-agent with the absolute paths of its worktree, spec, ticket, `<epic>/notes/` and `<epic>/reports/<NN>.md`. Launch them together, in the background where your harness allows.
+1. **Launch.** For each frontier ticket, up to three implementers at once: `git worktree add <epic>/wt/<NN> -b ticket/<slug>/<NN> <integration-branch>`, set `in-progress`, and launch a general-purpose sub-agent briefed with the path of [implementer.md](implementer.md) and the absolute paths of its worktree, spec, ticket, `<epic>/notes/` and `<epic>/reports/<NN>.md`. Launch them together, in the background where your harness allows.
 2. **Merge.** Merge finished tickets one at a time, each by a general-purpose sub-agent briefed with the path of [merger.md](merger.md), the ticket branch, its worktree, the integration branch and `checks.md`. While a `two-way` ticket that does not depend on a finished `one-way` ticket is still unmerged, merge the `two-way` one first.
 3. **Record.** After a merge, set `merged`, run `git worktree remove` and delete the ticket branch. Then launch whatever is now unblocked.
 
