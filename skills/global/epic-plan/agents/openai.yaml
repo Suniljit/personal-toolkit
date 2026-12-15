@@ -1,6 +1,0 @@
-interface:
-  display_name: "Epic Plan"
-  short_description: "Spec and tickets for work too big for one agent"
-  default_prompt: "Optionally give the path of an approved spec to go straight to tickets."
-policy:
-  allow_implicit_invocation: false

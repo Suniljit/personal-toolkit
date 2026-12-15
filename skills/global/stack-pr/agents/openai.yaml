@@ -1,3 +1,0 @@
-interface:
-  display_name: "Stack PR"
-  short_description: "Split a reviewed branch into stacked draft PRs"

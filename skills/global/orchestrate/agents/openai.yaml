@@ -1,6 +1,0 @@
-interface:
-  display_name: "Orchestrate"
-  short_description: "Args: spec and base branch. Build tickets with sub-agents"
-  default_prompt: "Give the path of an epic-plan spec and a base branch."
-policy:
-  allow_implicit_invocation: false
