@@ -41,12 +41,11 @@ Split the approved spec into tickets.
 - Write each test task as given / when / then with a concrete expected value, and each implement task as the file and what it gains.
 - Each spec edge case and validation rule is owned by exactly one ticket, which tests or handles it.
 - Each ticket lists the existing tests it turns red and how each changes (grep the fixtures they share), with those test and fixture files in Files likely touched so the same-file rule sees them.
-- Mark each ticket's **door**. `one-way` means costly to revert: a schema migration, data deletion, a published contract. Give it a ticket of its own, behind the feature flag named in Rollout, ordered last where dependencies allow. If later tickets cannot work without it, make it an additive change and order it first.
+- A **one-way door** (costly to revert: a schema migration, data deletion, a published contract, as listed in the spec's Rollout) gets a ticket of its own, behind the feature flag named in Rollout, ordered last where dependencies allow. If later tickets cannot work without it, make it an additive change and order it first.
 - Number from `01` in dependency order.
-- Put each ticket in a **group**: a subfeature that becomes one stacked PR. A group tells one story a reviewer can follow and review in one sitting; split a group that grows past that. A `one-way` ticket is a group of its own. Groups are ordered by their lowest ticket number, and no ticket may be blocked by a ticket in a later group.
 
 A ticket that needs a shared contract or decision the spec lacks means the spec is incomplete: amend it and get that change approved.
 
-**Stop.** Show the list: number, title, group, door, `blocked_by`, files likely touched. Iterate until the user approves, and only then write each ticket to `_specs/<slug>/tickets/<slug>-<NN>-<name>.md` using [ticket-template.md](ticket-template.md).
+**Stop.** Show the list: number, title, `blocked_by`, files likely touched. Iterate until the user approves, and only then write each ticket to `_specs/<slug>/tickets/<slug>-<NN>-<name>.md` using [ticket-template.md](ticket-template.md).
 
-Done when every acceptance criterion maps to a ticket, every edge case and validation rule has one owner, every pair sharing a file is linked or settled, no ticket is blocked by a later group, and the links form no cycle. Then tell the user to run `orchestrate _specs/<slug>/<slug>-spec.md` in a fresh session. Leave the files uncommitted: `orchestrate` commits them to the integration branch.
+Done when every acceptance criterion maps to a ticket, every edge case and validation rule has one owner, every pair sharing a file is linked or settled, and the links form no cycle. Then tell the user to run `orchestrate _specs/<slug>/<slug>-spec.md` in a fresh session. Leave the files uncommitted: `orchestrate` commits them to the integration branch.

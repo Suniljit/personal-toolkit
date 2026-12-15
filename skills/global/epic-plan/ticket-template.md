@@ -1,10 +1,7 @@
 ---
 id: "03"
 title: Upload endpoint
-status: ready      # ready | in-progress | merged | blocked
 blocked_by: ["01"]
-group: upload      # subfeature; one stacked PR per group
-door: two-way      # two-way | one-way
 ---
 
 ## What to build

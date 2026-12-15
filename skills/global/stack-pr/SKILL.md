@@ -5,30 +5,28 @@ description: "Cut a reviewed branch into stacked draft PRs or MRs, and restack t
 
 # Stack PR
 
-Cut a reviewed **integration branch** into a **stack**: PRs where each targets the branch below. A layer is a branch pointing at a commit of the branch, or of its reordered copy, so no code changes and the top of the stack is the reviewed code.
+Cut a reviewed **integration branch** into a **stack**: PRs where each targets the branch below and tells one story a reviewer can follow in one sitting. Each layer holds part of the branch's diff, and the top of the stack is exactly the reviewed code.
 
 To update a stack after a lower PR changes or merges, follow [restack.md](restack.md) instead.
 
-Inputs: the base branch and the integration branch; after an `orchestrate` run, also the spec path and the reports folder. The tree must be clean and `git rev-list --merges <base>..<branch>` empty.
+Inputs: the base branch, the integration branch, and the spec path if there is one. The tree must be clean. `<slug>` is the integration branch name with `/` replaced by `-`.
 
 ## 1. Plan the layers
 
-Read `git log --reverse <base>..<branch>`. A layer is a unit a reviewer can follow in one sitting:
+Read `git diff --stat <base>...<branch>`, `git log <base>..<branch>` and the spec, then split the diff into layers, bottom first:
 
-- **After an `orchestrate` run:** one layer per ticket `group` (each ticket's frontmatter in `_specs/<slug>/tickets/`), holding the commits whose `Ticket:` trailers name that group's tickets. A ticket is never split across layers.
-- **Otherwise:** one layer per commit, grouping only neighbouring small commits.
-- Spec and other leading commits join the first layer; trailing bookkeeping commits join the last.
-- A `one-way` ticket keeps its own layer. If a `one-way` change sits below changes that do not need it, say so in your final report.
+- Each layer builds and passes every check on top of the layers below it.
+- Prefactoring and shared types go low; behaviour builds on them.
+- Most layers are **two-way doors**, cheap to revert. A **one-way door** (the spec's Rollout lists them; otherwise a schema migration, data deletion or published contract) gets a layer of its own, on top where dependencies allow, or at the bottom when it is an additive change the others need.
+- When the spec's Rollout names a feature flag, the old path keeps working in every layer until the one that switches the flag on.
 
-**Reorder** only when a group's commits are not contiguous. Create `<branch>-stacked` from `<base>` and cherry-pick the commits in layer order, keeping their order within each group, then confirm `git diff <branch> <branch>-stacked` is empty and build the layers on it. If a cherry-pick conflicts, `git cherry-pick --abort`, delete `<branch>-stacked`, and fall back to one layer per ticket in the original order, saying so in your final report.
+## 2. Build, check and describe them
 
-## 2. Create, check and describe them
-
-`git branch stack/<slug>/<n> <last-sha-of-layer>`, numbered from 1 at the bottom. `git diff stack/<slug>/<top> <branch>` must be empty.
+Build layer `n` as `stack/<slug>/<n>` on layer `n-1` (layer 1 on the base): bring over its part of the diff from `<branch>` (whole files with `git checkout <branch> -- <paths>`, or part of a file when one spans layers) and commit it with a message that tells its story. A layer holds only code from `<branch>`. `git diff stack/<slug>/<top> <branch>` must be empty.
 
 Give each layer to its own sub-agent, launched together and briefed with the paths in [layer.md](layer.md), so check logs and diffs stay out of your context. Without sub-agents, follow it yourself, one layer at a time. The output folder is a new temporary one, outside the repo.
 
-If a layer fails, join it with the layer above and brief a new sub-agent for the joined layer. If that would absorb a `one-way` layer, stop and report.
+If a layer fails, fix the split: move what it was missing down from a higher layer, or join it with the layer above, rebuild the layers from there, and check again. If that would join a one-way door with another layer, stop and report.
 
 Done when every layer has passed and has a body file.
 
@@ -45,4 +43,4 @@ Choose the host from `git remote get-url origin`:
 
 A self-hosted domain that names neither: see which of `gh auth status` or `glab auth status` knows it.
 
-Done when every layer has a draft. List them bottom to top with their links, mark the `one-way` ones, and say that passing checks do not replace the user's review, of those above all.
+Done when every layer has a draft. List them bottom to top with their links, mark the one-way doors, and say that passing checks do not replace the user's review, of those above all.

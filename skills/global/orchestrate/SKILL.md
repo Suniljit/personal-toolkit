@@ -9,59 +9,28 @@ metadata:
 
 # Orchestrate
 
-You are the **orchestrator**: you hold the plan and delegate all hands-on work, debugging included, to sub-agents with fresh context.
+You have an approved `epic-plan` spec at `_specs/<slug>/<slug>-spec.md`, with its tickets in `_specs/<slug>/tickets/`. The goal is the whole spec built on one **integration branch**, reviewed, and handed to `stack-pr`. The integration branch is the slug with its type as a prefix: `feat-bulk-import` → `feat/bulk-import`.
 
-Brief sub-agents with **paths** (spec, ticket, notes, reports) and let them read. Keep what they return short.
+The tickets are a **task graph**, not a list. The **frontier** is every ticket whose `blocked_by` tickets are all merged.
 
-The goal is every ticket on one **integration branch** with linear history: the spec commit, then each ticket's commits in turn, every one carrying the ticket's `Ticket:` trailer.
+Delegate all hands-on work, debugging included, to sub-agents with fresh context. Brief them with **context pointers** (the paths of the spec, the ticket, the notes folder) instead of copying what those files say, and keep what they return short.
 
-## Names
+## Steps
 
-- `<slug>`: the spec's folder, `_specs/<slug>/`
-- Integration branch: the slug with its type as a prefix (`feat-bulk-import` → `feat/bulk-import`)
-- Ticket branch: `ticket/<slug>/<NN>`
-- `<epic>`: `../<repo>-epic-<slug>/` as an absolute path, holding `wt/<NN>`, `notes/` and `reports/`. It is outside the repo and readable by every sub-agent.
+1. **Set up.** The working tree must be clean apart from `_specs/<slug>/` and any glossary or ADR edits from grilling; ask the user about anything else. Create the integration branch from the base and commit them. Create a notes folder outside the repo that every sub-agent can read, and save the repo's install, typecheck, lint and test commands in it. If the integration branch already exists, this is a resume: a ticket whose work is already on it is merged.
 
-## Ticket status
+2. **Explore (optional).** When several tickets need the same understanding of the codebase or a library, send one general-purpose sub-agent (it must be able to write files) to save notes in the notes folder.
 
-The `status` field in each ticket's frontmatter. Only you edit it. Edits stay uncommitted until every ticket is merged.
+3. **Build.** For each frontier ticket, up to three at once, launch a general-purpose **implementer** sub-agent in the background, in its own worktree outside the repo on its own branch from the integration branch tip. Brief it with these rules and the paths:
+   - Work only inside the worktree, and install dependencies there first.
+   - Read the spec, the ticket and the notes. Call the Skill tool with `tdd` and build the ticket's tasks at its agreed seams, using the spec's shared contracts exactly. A ticket whose seams are `none` runs the check it names instead.
+   - It cannot ask questions. If the ticket is wrong, unclear, or needs a contract the spec lacks, stop and report instead of guessing.
+   - Commit as the work naturally divides, leaving `_specs/` unchanged. Merge the integration branch tip in, run every check, and return `done` or `failed` with a one-line reason.
 
-## 1. Set up or resume
+4. **Merge.** As each implementer finishes, have a **merger** sub-agent put its branch onto the integration branch with every check green, using the `resolving-merge-conflicts` skill on conflicts. Remove the worktree and ticket branch, then launch whatever the frontier now holds. Retry a failed ticket once with a fresh implementer given the failure; after a second failure, carry on with unrelated tickets.
 
-Read the spec and every ticket's frontmatter. Check that each `blocked_by` names a real ticket and that the links form no cycle.
+   If any ticket is still unmerged when the frontier is empty, report which, why, and what depends on them, and stop: a partial epic is neither reviewed nor published.
 
-If the integration branch exists, this run is a resume: follow [resume.md](resume.md), then continue at the step it names.
+5. **Review.** Call the Skill tool with `code-review`, giving it the base branch and the spec path. Send every finding to one fresh sub-agent that fixes them in commits on top, with every check green. Findings it leaves go to the user.
 
-Otherwise, the working tree must be clean apart from `_specs/<slug>/`. Show anything else and ask whether it belongs in the first commit (grilling often leaves glossary and ADR edits) or should be moved aside. Then create the integration branch from the base, commit `_specs/<slug>/`, and create `<epic>`. Find the repo's install, typecheck, lint and test commands and write them to `<epic>/notes/checks.md`.
-
-Done when the integration branch is checked out with the spec committed and `checks.md` exists.
-
-## 2. Explore (optional)
-
-When several tickets need the same understanding of the codebase or an external library, send one sub-agent that can write files (a general-purpose one, since `explore` is read-only) to save notes in `<epic>/notes/`.
-
-## 3. Build
-
-The **frontier** is every `ready` ticket whose blockers are all `merged`. Until no ticket is `ready` or `in-progress`:
-
-1. **Launch.** For each frontier ticket, up to three implementers at once: `git worktree add <epic>/wt/<NN> -b ticket/<slug>/<NN> <integration-branch>`, set `in-progress`, and launch a general-purpose sub-agent briefed with the path of [implementer.md](implementer.md) and the absolute paths of its worktree, spec, ticket, `<epic>/notes/` and `<epic>/reports/<NN>.md`. Launch them together, in the background where your harness allows.
-2. **Merge.** Merge finished tickets one at a time, each by a general-purpose sub-agent briefed with the path of [merger.md](merger.md), the ticket branch, its worktree, the integration branch and `checks.md`. While a `two-way` ticket that does not depend on a finished `one-way` ticket is still unmerged, merge the `two-way` one first. Otherwise merge the finished ticket in the earliest group first, so each group's commits land together for `stack-pr`.
-3. **Record.** After a merge, set `merged`, run `git worktree remove` and delete the ticket branch. Then launch whatever is now unblocked.
-
-**Failure.** When an implementer or merger fails, remove the worktree and ticket branch and try once more with a fresh implementer, giving it the failure report. On the second failure set `blocked` and carry on with unrelated tickets.
-
-If any ticket is not `merged` when the loop ends, report which, why, and what depends on them, and stop here: a partial epic is neither reviewed nor published.
-
-When all are `merged`, commit the status edits as `chore(<slug>): mark tickets merged`.
-
-## 4. Review once
-
-Call the Skill tool with `code-review`, giving it the base branch and the spec path. Send all findings from both axes to one general-purpose sub-agent, briefed with the path of [fixer.md](fixer.md), the findings, the base branch and `checks.md`.
-
-One review, one fix pass. Findings the fixer leaves go to the user.
-
-## 5. Finish
-
-1. Remove any remaining worktrees under `<epic>/wt/`. Keep `reports/`, which holds the PR evidence.
-2. Write `_specs/<slug>/<slug>-run-log.md` from [run-log-template.md](run-log-template.md) and commit it.
-3. Call the Skill tool with `stack-pr`, giving it the base branch, the integration branch, the spec path and `<epic>/reports/`.
+6. **Finish.** Remove any remaining worktrees, then call the Skill tool with `stack-pr`, giving it the base branch, the integration branch and the spec path.
