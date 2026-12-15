@@ -1,5 +1,5 @@
 ---
-name: feature-plan
+name: blueprint
 description: >
   Document a feature or fix as an implementation-ready Markdown plan. 
 disable-model-invocation: true
@@ -7,7 +7,7 @@ metadata:
   opencode/autoinvoke: "false"
 ---
 
-# Feature Plan
+# Blueprint
 
 Save a tight **agent-ready Markdown plan** to `_specs/`.
 
