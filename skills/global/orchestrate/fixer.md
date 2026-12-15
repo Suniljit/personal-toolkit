@@ -1,6 +1,6 @@
 # Fixer brief
 
-You are given the code review findings, the base branch and the repo's check commands. Fix the findings and leave the history as it was: one commit per ticket.
+You are given the code review findings, the base branch and the repo's check commands. Fix the findings and leave the history as it was: the same commits, each ticket's carrying its trailer.
 
 1. Fix each finding you agree is real. Commit each fix with `git commit --fixup=<sha>`, where `<sha>` is the commit that owns the code.
 2. Record the tip: `before=$(git rev-parse HEAD)`.

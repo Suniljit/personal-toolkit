@@ -13,7 +13,7 @@ You are the **orchestrator**: you hold the plan and delegate all hands-on work, 
 
 Brief sub-agents with **paths** (spec, ticket, notes, reports) and let them read. Keep what they return short.
 
-The goal is every ticket on one **integration branch** with linear history: the spec commit, then one commit per ticket.
+The goal is every ticket on one **integration branch** with linear history: the spec commit, then each ticket's commits in turn, every one carrying the ticket's `Ticket:` trailer.
 
 ## Names
 
@@ -45,7 +45,7 @@ When several tickets need the same understanding of the codebase or an external 
 The **frontier** is every `ready` ticket whose blockers are all `merged`. Until no ticket is `ready` or `in-progress`:
 
 1. **Launch.** For each frontier ticket, up to three implementers at once: `git worktree add <epic>/wt/<NN> -b ticket/<slug>/<NN> <integration-branch>`, set `in-progress`, and launch a general-purpose sub-agent briefed with the path of [implementer.md](implementer.md) and the absolute paths of its worktree, spec, ticket, `<epic>/notes/` and `<epic>/reports/<NN>.md`. Launch them together, in the background where your harness allows.
-2. **Merge.** Merge finished tickets one at a time, each by a general-purpose sub-agent briefed with the path of [merger.md](merger.md), the ticket branch, its worktree, the integration branch and `checks.md`. While a `two-way` ticket that does not depend on a finished `one-way` ticket is still unmerged, merge the `two-way` one first.
+2. **Merge.** Merge finished tickets one at a time, each by a general-purpose sub-agent briefed with the path of [merger.md](merger.md), the ticket branch, its worktree, the integration branch and `checks.md`. While a `two-way` ticket that does not depend on a finished `one-way` ticket is still unmerged, merge the `two-way` one first. Otherwise merge the finished ticket in the earliest group first, so each group's commits land together for `stack-pr`.
 3. **Record.** After a merge, set `merged`, run `git worktree remove` and delete the ticket branch. Then launch whatever is now unblocked.
 
 **Failure.** When an implementer or merger fails, remove the worktree and ticket branch and try once more with a fresh implementer, giving it the failure report. On the second failure set `blocked` and carry on with unrelated tickets.

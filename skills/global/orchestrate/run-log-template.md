@@ -2,9 +2,9 @@
 
 **Base:** `<base>` · **Branch:** `<integration-branch>` · **Date:** YYYY-MM-DD
 
-| Ticket | Commit | Attempts | Notes |
+| Ticket | Commits | Attempts | Notes |
 |---|---|---|---|
-| 01 | `abc1234` | 1 | |
+| 01 | `abc1234`..`def5678` | 1 | |
 
 ## Review
 - **Fixed:** ...

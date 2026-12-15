@@ -5,7 +5,7 @@ description: "Cut a reviewed branch into stacked draft PRs or MRs, and restack t
 
 # Stack PR
 
-Cut a reviewed **integration branch** into a **stack**: PRs where each targets the branch below. A layer is a branch pointing at an existing commit, so no code changes and the top of the stack is the reviewed code.
+Cut a reviewed **integration branch** into a **stack**: PRs where each targets the branch below. A layer is a branch pointing at a commit of the branch, or of its reordered copy, so no code changes and the top of the stack is the reviewed code.
 
 To update a stack after a lower PR changes or merges, follow [restack.md](restack.md) instead.
 
@@ -13,11 +13,14 @@ Inputs: the base branch and the integration branch; after an `orchestrate` run, 
 
 ## 1. Plan the layers
 
-Read `git log --reverse <base>..<branch>`. Make one layer per ticket commit (`Ticket:` trailer), or per commit where there are no tickets.
+Read `git log --reverse <base>..<branch>`. A layer is a unit a reviewer can follow in one sitting:
 
+- **After an `orchestrate` run:** one layer per ticket `group` (each ticket's frontmatter in `_specs/<slug>/tickets/`), holding the commits whose `Ticket:` trailers name that group's tickets. A ticket is never split across layers.
+- **Otherwise:** one layer per commit, grouping only neighbouring small commits.
 - Spec and other leading commits join the first layer; trailing bookkeeping commits join the last.
-- Group only neighbouring small commits. A `one-way` ticket keeps its own layer.
-- Keep the commit order. If a `one-way` change sits below changes that do not need it, say so in your final report.
+- A `one-way` ticket keeps its own layer. If a `one-way` change sits below changes that do not need it, say so in your final report.
+
+**Reorder** only when a group's commits are not contiguous. Create `<branch>-stacked` from `<base>` and cherry-pick the commits in layer order, keeping their order within each group, then confirm `git diff <branch> <branch>-stacked` is empty and build the layers on it. If a cherry-pick conflicts, `git cherry-pick --abort`, delete `<branch>-stacked`, and fall back to one layer per ticket in the original order, saying so in your final report.
 
 ## 2. Create, check and describe them
 

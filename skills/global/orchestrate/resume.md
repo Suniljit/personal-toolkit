@@ -7,7 +7,7 @@ Git is the truth about what is merged. For each ticket, take the first case that
 | State | Action |
 |---|---|
 | A commit on the integration branch carries the trailer `Ticket: <slug>/<NN>` | Set `merged`; remove its leftover worktree and branch |
-| Its branch has a commit with that trailer and its worktree is clean | Merge it (step 3.2). Recreate the worktree first if it is gone |
+| Its branch has commits with that trailer, its worktree is clean, and `<epic>/reports/<NN>.md` starts `status: done` | Merge it (step 3.2). Recreate the worktree first if it is gone |
 | `in-progress` otherwise | Remove the worktree (`--force`) and branch, set `ready` |
 | `blocked` | Tell the user why (`<epic>/reports/<NN>.md`); retry only if they say so |
 
