@@ -1,12 +1,10 @@
 
 ---
 name: to-spec
-description: "Turn the current conversation into a spec: no interview, just synthesis of what you've already discussed."
+description: "Turn the current conversation into a spec and publish it to the GitHub or GitLab issue tracker: no interview, just synthesis of what you've already discussed."
 disable-model-invocation: true
 ---
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
-
-The spec gets its own **spec folder**, `_specs/<slug>/`, at the repo root; `/to-tickets` later writes the tickets into the same folder.
 
 ## Process
 
@@ -15,7 +13,7 @@ The spec gets its own **spec folder**, `_specs/<slug>/`, at the repo root; `/to-
 
 Check with the user that these seams match their expectations.
 
-3. Write the spec using the template below and save it as `_specs/<slug>/<slug>.md`, creating the folders as needed. Derive `<slug>` from the feature title: lowercase, hyphen-separated, max ~50 chars, prefixed with its conventional type (`feat-`, `fix-`, `refactor-`, `chore-`, `spike-`, `test-`, `docs-`, `perf-`, `ci-`), e.g. `_specs/feat-add-csv-export/feat-add-csv-export.md`. Tell the user the path.
+3. Write the spec using the template below. Then call the Skill tool with "issue-tracker" and publish it as one issue.
 
 <spec-template>
 

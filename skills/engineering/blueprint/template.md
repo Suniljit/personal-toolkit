@@ -1,6 +1,6 @@
 # [Feature Title]
 
-> 🌿 **Branch:** `<slug>` · 📅 **Date:** YYYY-MM-DD
+> 🌿 **Branch:** `<branch>` · 📅 **Date:** YYYY-MM-DD
 
 ## Problem & Solution
 **Problem:** What's broken or missing today, and its impact. For a fix, describe the bug's actual observed behavior — not just "X doesn't work."

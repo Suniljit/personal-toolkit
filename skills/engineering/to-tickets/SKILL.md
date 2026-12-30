@@ -1,20 +1,18 @@
 
 ---
 name: to-tickets
-description: Break a plan, spec, or the current conversation into tracer-bullet tickets, each declaring its blocking edges, written as one Markdown file per ticket.
+description: Break a plan, spec, or the current conversation into tracer-bullet tickets, each declaring its blocking edges, published as one GitHub or GitLab issue per ticket.
 disable-model-invocation: true
 ---
 # To Tickets
 
 Break a plan, spec, or conversation into a set of **tickets**: tracer-bullet vertical slices, each declaring the tickets that **block** it.
 
-The tickets live in the feature's **spec folder**, `_specs/<slug>/`, beside the `<slug>.md` spec that `/to-spec` wrote there.
-
 ## Process
 
 ### 1. Gather context
 
-Work from whatever is already in the conversation context. If the user passes a spec folder or file path as an argument, read it in full; that folder is the spec folder.
+Work from whatever is already in the conversation context. If the user passes a reference (an issue number or URL, or a file path) as an argument, read its full body and comments. Call the Skill tool with "issue-tracker" for how to fetch and publish.
 
 ### 2. Explore the codebase (optional)
 
@@ -55,25 +53,23 @@ Ask the user:
 
 Iterate until the user approves the breakdown.
 
-### 5. Write the tickets to the spec folder
+### 5. Publish the tickets as issues
 
-Write one file per approved ticket as `_specs/<slug>/<NN>-<ticket-slug>.md`, numbered from `01` in dependency order (blockers first), using the template below: one ticket per file. Each file's "Blocked by" lists the numbers/titles it depends on. When no spec folder exists yet, create one, deriving `<slug>` the way `/to-spec` does: lowercase, hyphen-separated, max ~50 chars, prefixed with its conventional type (`feat-`, `fix-`, `refactor-`, …). Tell the user the folder path.
+Publish one issue per approved ticket in dependency order (blockers first), so each ticket's blocking edges can reference real issue numbers. Use the tracker's native blocking relationship. When the source was an issue, make each ticket its sub-issue. Leave the parent issue's body and state as they are.
 
-Work the **frontier**: any ticket whose blockers are all done. For a purely linear chain that means top to bottom.
+Work the **frontier**: any ticket whose blockers are all closed. For a purely linear chain that means top to bottom.
 
-<ticket-template>
+<issue-template>
 
-# <NN></nn>: <Ticket title></ticket>
+## What to build
 
-**What to build:** the end-to-end behaviour this ticket makes work, from the user's perspective, not a layer-by-layer implementation list.
+The end-to-end behaviour this ticket makes work, from the user's perspective, not a layer-by-layer implementation list.
 
-**Blocked by:** the numbers/titles of the tickets that gate this one, or "None (can start immediately)".
+## Acceptance criteria
 
-**Status:** todo (set to `done` when complete)
+- [ ] Criterion 1
+- [ ] Criterion 2
 
-- [ ] Acceptance criterion 1
-- [ ] Acceptance criterion 2
-
-</ticket-template>
+</issue-template>
 
 Avoid specific file paths or code snippets: they go stale fast. Exception: if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it and note briefly that it came from a prototype. Trim to the decision-rich parts, not a working demo, just the important bits.

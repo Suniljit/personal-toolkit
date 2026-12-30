@@ -9,6 +9,8 @@ argument-hint: "Specify a spec to implement and a base branch to perform code re
 
 Implement the work described by the user in the spec.
 
+If the spec is a GitHub or GitLab issue, read its body and comments, and put `Closes #<n>` in the message of the final commit, so the issue closes when that commit reaches the default branch.
+
 Call the Skill tool with "tdd" where possible, at pre-agreed seams.
 
 Run typechecking regularly, single test files regularly, and the full test suite once at the end.
