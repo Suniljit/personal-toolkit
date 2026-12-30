@@ -1,18 +1,20 @@
 ---
 name: ci-finding-assessment
-description: "Pull a GitLab merge request's CI-scanner findings, assess each in plain language, recommend fix or accept, then fix what's chosen to fix and file a GitLab issue for what's accepted."
+description: "Pull a GitLab merge request's CI-scanner findings, assess each in plain language, recommend fix, defer or accept, then fix what's chosen to fix and write up the risk for what's deferred or accepted."
 disable-model-invocation: true
 ---
 
 Give this skill a merge request number. It pulls that MR's scanner findings from GitLab itself, through the `glab` CLI — never paste a report in. Write for a developer who is not a security specialist, someone who could repeat your explanation to a teammate.
 
-This skill has three phases. **Collect** and **Assess** are read-only: edit no files, rotate no credentials, create no issues. **Decide** is the user's call, made once per MR across every finding. **Act** — fixing a finding or filing an issue for it — starts only after that.
+This skill has three phases. **Collect** and **Assess** are read-only: edit no files, rotate no credentials, create no issues. **Decide** is the user's call, made once per MR across every finding. **Act** — fixing a finding or writing up its deferred or accepted risk — starts only after that.
+
+Scope is the MR's *new* findings. A finding already on the default branch is out of scope: assess nothing about it, offer no side observations on it, and only count it.
 
 ## Collect
 
-0. **Get the MR.** If the user did not give a merge request number, ask for it. Resolve the repo from the current directory's git remote unless the user names another.
+0. **Get the MR.** If the user did not give a merge request number, ask for it. Resolve the repo from the current directory's git remote unless the user names another. swp-home has no remote: look for the MR in swp-backend, then swp-frontend.
 
-1. **Pull the findings.** Fetch the MR pipeline's scanner-report artifacts and narrow them to findings this MR introduces, not pre-existing ones already on the target branch — commands and the report shape are in [`GITLAB.md`](GITLAB.md). Done when you have, per finding: its id, scanner category, name/rule, severity, and location, plus for a dependency finding the CVE and affected component@version.
+1. **Pull the findings.** Run `python3 scripts/new_findings.py <mr>` from the repo (path relative to this skill's folder). It fetches the MR pipeline's findings and drops every one that already exists on the default branch; the matching rules it implements are in [`GITLAB.md`](GITLAB.md), for when the script fails or needs checking. Done when you have, per new finding: its scanner category, name/rule, severity, and location, plus for a dependency finding the CVE and affected component@version; and you can state the number of pre-existing findings dropped. With no new findings, say so and stop.
 
 2. **Classify each finding** by its scanner category, then jump to its Assess section below:
    - **Package** — dependency, container, or license scanning.
@@ -37,7 +39,7 @@ Commands, config keys, and lockfile names differ per language. [`ECOSYSTEMS.md`]
    - OS package or tool binary: a rebuild pulls the latest base image; if upstream has not shipped a fix, none exists to apply.
    - Rollback: is there an older release outside the affected range? Check the advisory's affected versions, and whether our code or a parent package's version constraint needs the version we have. Done when you can name the newest unaffected older version, or say why none is usable.
 
-5. **Report, then stop** (see Report format below). Recommend accept only when neither an upgrade nor a rollback can land: no fixed release, a breaking major we cannot take now, or a fix blocked upstream, and no usable older release.
+5. **Report, then stop** (see Report format below). Recommend defer when the only block is the release-age delay: a fixed release exists but the resolver can't see it yet. Recommend accept only when neither an upgrade nor a rollback can land: no fixed release, a breaking major we cannot take now, or a fix blocked upstream, and no usable older release.
 
 ## Assess — Secret
 
@@ -53,7 +55,7 @@ Commands, config keys, and lockfile names differ per language. [`ECOSYSTEMS.md`]
 
 ## Assess — Code
 
-1. **Pin the finding.** Collect already gave you the rule id or CWE category, the file, and the line. Read the rule's own description; a terse scanner message is often incomplete on its own.
+1. **Pin the finding.** Collect already gave you the rule id or CWE category, the file, and the line. Read the rule's own description; a terse scanner message is often incomplete on its own. Read the flagged file at the pipeline's commit (`git show <sha>:<file>`; the script prints the sha), because later commits shift lines. For taint-style rules the reported line is where the value is used, not where the string is built.
 
 2. **Trace reachability.** Read the flagged code and its callers: can untrusted input (a request, a file upload, a query param) reach the vulnerable line, or is it fed only trusted, internal values? Done when you can say "reachable by X" or "not reachable because Y", backed by code you read.
 
@@ -70,29 +72,35 @@ Number each finding (1, 2, 3...), matching the order pulled in Collect, then for
 - **What is wrong:** one or two sentences in everyday words. Define any unavoidable term inline.
 - **Does it affect us:** a verdict (yes, no, not reachable) and the one-line reason from the Assess section's exposure step.
 - **Fix, if we take it:** the exact change and its size from the Assess section's fix step.
-- **Recommendation:** fix or accept, and why.
+- **Recommendation:** fix, defer or accept, and why.
 
 ## Decide
 
-Once every finding pulled in Collect has a numbered report above it, stop and wait — fix or file nothing yet. The user replies with a decision per number, e.g. "fix 1, accept 2". Match the reply back to the numbered findings before acting in Act below; ask if any number is ambiguous.
+Once every finding pulled in Collect has a numbered report above it, stop and wait — fix or file nothing yet. The user replies with a decision per number, e.g. "fix 1, defer 2, accept 3". Match the reply back to the numbered findings before acting in Act below; ask if any number is ambiguous.
 
 ## Act
 
-Do the matching step below for each finding the user decided on: **fix** runs Fix, **accept** runs Accept.
+Do the matching step below for each finding the user decided on: **fix** runs Fix, **defer** runs Defer, **accept** runs Accept.
+
+When the MR is one of a stack (its target branch is another `<branch>-<n>`), commit the fix on that MR's branch and restack the branches above it with the `stacked-prs` skill's "Restacking after a fix".
 
 ### Fix
 
 - **Package:** add a version floor through the ecosystem's constraint mechanism (see `ECOSYSTEMS.md`), with a comment in the existing style where the file takes comments (`# <parent> dep. <what it fixes> (CVE-...)`), regenerate the lockfile, then run `make verify`. Done when the lockfile resolves to the fixed version and `make verify` is green. The scanner confirms on the next pipeline; say that confirmation is pending. For an OS package or tool binary, there is nothing to edit; tell the user a rebuild is the fix.
 - **Secret:** confirm with the user that the credential has been rotated at the provider and the old value revoked before touching code. Then remove the exposed value from the current file, replacing it with a read from an env var or the project's secrets manager. Leave history scrubbing to the user's explicit go-ahead; it is a separate, destructive step.
-- **Code:** apply the secure pattern from step 4, matching existing style. Run the test suite and, if available, the same scanner locally to confirm the finding clears.
+- **Code:** apply the secure pattern from step 4, matching existing style; never a suppression comment. Commit, then run the pre-push hooks on it (`uv run pre-commit run --hook-stage pre-push --all-files` in swp-backend): they hold the scanner's local stand-in (bandit) and the test suite. Done when the hooks pass and the finding's rule no longer fires on the file.
+
+### Defer
+
+Same output as Accept below, with reason `Acceptable risk` and the dismissal comment naming the date. In the write-up, **Why we are not fixing it** gives the fixed version and the date it clears the release-age delay (its upload date plus the delay), and **Future action** is the bump on that date. File nothing and change no files.
 
 ### Accept
 
-Build the accepted-risk write-up (below), then link it to the finding's persisted vulnerability rather than filing a freestanding issue — command details in [`GITLAB.md`](GITLAB.md). That link is what makes the issue reappear automatically if the same vulnerability shows up in a later MR, so check for an existing link first and reuse it instead of creating a duplicate. The issue description is the finding's own fields the way GitLab's own "create issue" button on a vulnerability would populate them (scanner, severity, identifiers, location, solution), followed directly by the write-up. Report the issue URL.
+Print two markdown code blocks for each accepted finding, then stop: the accepted-risk write-up (below), and a **dismissal comment** of 1 to 2 sentences for GitLab's dismiss dialog, shaped `**<reason>:** <the mitigation, named in code>; <why no untrusted input reaches it>.` The reason is one of `False positive`, `Acceptable risk`, `Mitigating control`, `Used in tests` or `Not applicable`. The user creates the issue from the finding's own "Create issue" button, which links it to the finding and fills the scanner, severity, identifiers, location and solution, then pastes the write-up as a comment and the dismissal comment into the dismiss dialog. `glab` cannot create that link for a new finding, because the finding has no vulnerability record until it reaches the default branch, so file nothing with `glab`.
 
 ## Accepted-risk write-up
 
-Concise, in this shape; it becomes the back half of the GitLab issue's description (see Accept above). Produce it for every finding the user decided to accept.
+Concise, in this shape; the user pastes it as a comment on the GitLab issue (see Accept above). Produce it for every finding the user decided to defer or accept.
 
 ```markdown
 ## Accepted risk: <component or location> (<CVE | rule id | finding id>)

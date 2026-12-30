@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setup Playwright"
+  short_description: "Add Playwright end-to-end tests"
+policy:
+  allow_implicit_invocation: false

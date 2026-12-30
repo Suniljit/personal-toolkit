@@ -1,0 +1,5 @@
+interface:
+  display_name: "Token Audit"
+  short_description: "Audit recent Claude Code or OpenCode sessions for token waste, then implement the fixes."
+policy:
+  allow_implicit_invocation: false
